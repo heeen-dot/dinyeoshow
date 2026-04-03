@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>디녀쇼의 하루</title>
+
+<style>
+body {
+  font-family: -apple-system, sans-serif;
+  background: #f5f3ef;
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  max-width: 420px;
+  margin: 20px auto;
+}
+
+.card {
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+  overflow: hidden;
+}
+
+img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+}
+
+.empty {
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f0ede7;
+  color: #999;
+  font-size: 14px;
+}
+
+.info {
+  padding: 8px;
+  font-size: 13px;
+}
+
+button {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 20px;
+  border: none;
+  background: black;
+  color: white;
+}
+
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #0008;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-content {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>디녀쇼의 하루</h2>
+
+<div class="grid" id="grid"></div>
+
+<button onclick="makeSlideshow()">🎞 슬라이드</button>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <input type="file" id="file"><br><br>
+    <button onclick="savePost()">저장</button>
+    <button onclick="closeModal()">닫기</button>
+    <div id="comments"></div>
+  </div>
+</div>
+
+<script>
+const PASSWORD = "dinyeo9";
+const input = prompt("입장 코드 입력");
+if(input !== PASSWORD){
+  document.body.innerHTML = "접근 불가";
+}
+
+const USERS = ["흰🍔","양🧘","찰🐺","똘🩰","송😎","떼🧸","윶🍀","죠🏃","단🧢"];
+let currentUser = null;
+
+let data = JSON.parse(localStorage.getItem("dinyeo")) || {};
+
+function render(){
+  const grid = document.getElementById("grid");
+  grid.innerHTML="";
+
+  USERS.forEach(user=>{
+    const card = document.createElement("div");
+    card.className="card";
+
+    const post = data[user];
+
+    if(post){
+      card.innerHTML = `
+        <img src="${post.image}">
+        <div class="info">${post.time}<br>${user}</div>
+      `;
+    } else {
+      card.innerHTML = `
+        <div class="empty">+ 기록</div>
+        <div class="info">${user}</div>
+      `;
+    }
+
+    card.onclick = ()=>{
+      currentUser = user;
+      document.getElementById("modal").style.display="flex";
+    };
+
+    grid.appendChild(card);
+  });
+}
+
+function closeModal(){
+  document.getElementById("modal").style.display="none";
+}
+
+function savePost(){
+  const file = document.getElementById("file").files[0];
+  const reader = new FileReader();
+
+  reader.onload = function(e){
+    data[currentUser] = {
+      image: e.target.result,
+      time: new Date().toLocaleTimeString().slice(0,5),
+      comments: []
+    };
+    localStorage.setItem("dinyeo", JSON.stringify(data));
+    render();
+    closeModal();
+  };
+
+  if(file) reader.readAsDataURL(file);
+}
+
+function makeSlideshow(){
+  const images = Object.values(data).map(p=>p.image);
+  if(images.length===0) return alert("사진 없음");
+
+  let i=0;
+  const win = window.open();
+  win.document.write("<img id='img' style='width:300px'>");
+
+  setInterval(()=>{
+    win.document.getElementById("img").src = images[i];
+    i = (i+1) % images.length;
+  },1000);
+}
+
+render();
+</script>
+
+</body>
+</html>
